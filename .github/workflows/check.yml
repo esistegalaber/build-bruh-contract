@@ -1,0 +1,71 @@
+# The checks, on the shared stages of esistegalaber/build-bruh-workflows (pinned to a release by its commit SHA;
+# Dependabot bumps the pin). Runs on pushes to main and PRs, and is called by release.yml before the contracts are
+# published. Local job only this repo needs: contract (lint and breaking-change check of the two contracts).
+name: Check
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+  workflow_call:
+
+permissions: {}
+
+# One run per ref at a time. On PRs, a new push cancels the running one: its result would be replaced anyway. On main,
+# runs queue, so a push and a release run on main run their checks one after the other. In a called workflow
+# github.workflow is the caller's, so the group is named here, apart from release.yml's.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # No packages-token and no artifact: the build has no GitHub Packages dependency, and the jar is published by
+  # release.yml from the tagged commit. No coverage gate: there is no main code, only the contracts.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # ./mvnw -B verify
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/maven-build@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+      # After a successful build, so Trivy reads the parents, BOMs and dependencies from ~/.m2, which the build filled
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+        with:
+          skip-dirs: target
+
+  # Lint errors and breaking changes since the last release fail the job. Node (npx) and Go are preinstalled on
+  # ubuntu-latest. The whole history with tags: breaking.sh compares with the latest release tag.
+  contract:
+    name: Contract
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Lint both contracts
+        run: ./lint.sh
+      - name: Check for breaking changes since the last release
+        run: ./breaking.sh
+
+  # Semgrep on the whole repository and gitleaks on the commits of the run. A suppression goes only into the tool's
+  # ignore file (.semgrepignore, .gitleaksignore, .trivyignore), each entry with a comment that says why.
+  security:
+    permissions:
+      contents: read
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/security.yml@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
+    with:
+      semgrep-config: p/default
+      semgrep-paths: .
+
+  workflow-lint:
+    permissions:
+      contents: read
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/workflow-lint.yml@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0

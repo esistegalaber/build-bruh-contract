@@ -9,11 +9,6 @@ OASDIFF=github.com/oasdiff/oasdiff@v1.43.0
 API=src/main/resources/openapi/build-bruh-api.yaml
 USER=src/main/resources/auth-openapi/build-bruh-user.yaml
 
-# The first version: under info:, at the top level of the file
-info_version() {
-  awk '/^info:/ { in_info = 1; next } /^[^ #]/ { in_info = 0 } in_info && /^  version:/ { gsub(/["'"'"']/, "", $2); print $2; exit }' "$1"
-}
-
 tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
 if [ -z "$tag" ]; then
   echo "No release tag yet: nothing to compare with, the breaking-change check passes"
@@ -22,7 +17,7 @@ fi
 
 tag_major=${tag#v}
 tag_major=${tag_major%%.*}
-version=$(info_version "$API")
+version=$(./info-version.sh)
 major=${version%%.*}
 if [ "$major" -gt "$tag_major" ]; then
   echo "info.version $version raises the major over $tag: breaking changes are allowed"
