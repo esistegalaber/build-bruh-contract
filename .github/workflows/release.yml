@@ -1,0 +1,58 @@
+# Publishes the contracts to GitHub Packages (Maven) on a release tag vX.Y.Z: check.yml runs first, then the release job
+# publishes, but only when the tag equals info.version of build-bruh-api.yaml. Only this workflow holds packages: write.
+name: Release
+
+on:
+  push:
+    # A tag vX.Y.Z on a commit whose info.version is X.Y.Z publishes com.egalaber.buildbruh:build-bruh-contract:X.Y.Z
+    tags: [ "v*" ]
+
+permissions: {}
+
+# One release run per ref at a time, never cancelled: a half-finished publish must not be cut off. Named apart from
+# check.yml's group, because in a called workflow github.workflow is the caller's and a shared group would deadlock.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check.yml
+
+  # Only after every check job passed, the security scan included. The tag (without the v) must equal info.version of
+  # build-bruh-api.yaml, else nothing is published (an rc tag fails here too, until the clients are published).
+  # GitHub Packages rejects a version that already exists, so a forgotten version bump fails instead of overwriting.
+  # ./mvnw -B deploy builds from the tagged commit again and reruns the specs.
+  release:
+    needs: [ check ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          # No Maven cache: this job publishes, and a cache a pull request could fill is a way to poison the artifact
+          # (zizmor's cache-poisoning)
+          # Writes a settings.xml with server github: username ${env.GITHUB_ACTOR}, password ${env.GITHUB_TOKEN}
+          server-id: github
+      - name: Check that the tag equals info.version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(./release-check.sh "$TAG")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./mvnw -B deploy "-Drevision=$VERSION"

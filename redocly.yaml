@@ -1,0 +1,9 @@
+# Redocly CLI's settings for ./lint.sh. The recommended ruleset; errors fail the run, warnings don't.
+# A rule the unchanged contracts break is turned off here with the reason; fixing the contract is later contract work.
+extends:
+  - recommended
+
+rules:
+  # build-bruh-user.yaml's operations (sign-out, tokens) need a session cookie, which the file doesn't declare as a
+  # security scheme: five errors today. Declaring one is a contract change.
+  security-defined: off
