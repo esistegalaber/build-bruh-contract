@@ -38,7 +38,7 @@ cd typescript && npm ci && npm run generate && npm test   # packs the types and 
 go generate ./api && go vet ./... && go test ./...        # regenerates the Go client and tests it
 ```
 
-The specs check that the project version is `info.version` or its release candidate (`X.Y.Z-rc.N`), that both contracts are in the jar and parse as OpenAPI 3 documents, and that the Java client reads a `date-time` as `java.time.Instant`. The project version is `${revision}` in `pom.xml` (default `1.0.0`, the current `info.version`); a release sets it with `-Drevision=X.Y.Z`. The flatten plugin writes the concrete version into the installed and deployed POMs.
+The content rules of the contracts (security schemes, the shared `401` and `409` responses, names, the `data` and merge-data descriptions) live in `ContractContentSpec`. The specs check that the project version is `info.version` or its release candidate (`X.Y.Z-rc.N`), that both contracts are in the jar and parse as OpenAPI 3 documents, and that the Java client reads a `date-time` as `java.time.Instant`. The project version is `${revision}` in `pom.xml` (default `1.0.0`, the current `info.version`); a release sets it with `-Drevision=X.Y.Z`. The flatten plugin writes the concrete version into the installed and deployed POMs.
 
 The generators and their versions: openapi-typescript 7.13.0 (`typescript/package.json`), oapi-codegen v2.9.0 (the `tool` line in `go.mod`, options in `api/oapi-codegen.yaml`), openapi-generator 7.28.0 (`java-client/pom.xml`, with the options of build-bruh-mcp's generator: `useSpringBoot4`, `useJackson3`, `DateTime=Instant`).
 
