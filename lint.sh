@@ -11,5 +11,5 @@ export REDOCLY_SUPPRESS_UPDATE_NOTICE=true
 # Same Redocly version as build-bruh-api's redoc-docs.sh
 npx --yes @redocly/cli@2.82.0 lint \
   --config redocly.yaml \
-  src/main/resources/openapi/build-bruh-api.yaml \
-  src/main/resources/auth-openapi/build-bruh-user.yaml
+  spec/src/main/resources/openapi/build-bruh-api.yaml \
+  spec/src/main/resources/auth-openapi/build-bruh-user.yaml

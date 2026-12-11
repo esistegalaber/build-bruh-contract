@@ -5,4 +5,4 @@ cd "$(dirname "$0")"
 
 # The first version: under info:, at the top level of the file
 awk '/^info:/ { in_info = 1; next } /^[^ #]/ { in_info = 0 } in_info && /^  version:/ { gsub(/["'"'"']/, "", $2); print $2; exit }' \
-  src/main/resources/openapi/build-bruh-api.yaml
+  spec/src/main/resources/openapi/build-bruh-api.yaml

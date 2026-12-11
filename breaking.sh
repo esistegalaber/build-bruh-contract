@@ -6,8 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 OASDIFF=github.com/oasdiff/oasdiff@v1.43.0
-API=src/main/resources/openapi/build-bruh-api.yaml
-USER=src/main/resources/auth-openapi/build-bruh-user.yaml
+API=spec/src/main/resources/openapi/build-bruh-api.yaml
+USER=spec/src/main/resources/auth-openapi/build-bruh-user.yaml
 
 tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
 if [ -z "$tag" ]; then
@@ -29,11 +29,17 @@ trap 'rm -rf "$base"' EXIT
 
 status=0
 for contract in "$API" "$USER"; do
-  if ! git cat-file -e "$tag:$contract" 2>/dev/null; then
+  # Before the spec/ module existed the contracts lay in src/main/resources: a tag from then keeps the old path
+  old=${contract#spec/}
+  if git cat-file -e "$tag:$contract" 2>/dev/null; then
+    at=$contract
+  elif git cat-file -e "$tag:$old" 2>/dev/null; then
+    at=$old
+  else
     echo "$contract is not in $tag: nothing to compare with"
     continue
   fi
-  git show "$tag:$contract" > "$base/$(basename "$contract")"
+  git show "$tag:$at" > "$base/$(basename "$contract")"
   echo "Comparing $contract with its state at $tag"
   go run "$OASDIFF" breaking --fail-on ERR "$base/$(basename "$contract")" "$contract" || status=1
 done
