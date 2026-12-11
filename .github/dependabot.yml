@@ -23,6 +23,37 @@ updates:
     cooldown:
       default-days: 7
 
+  # npm dependencies of the TypeScript package (typescript/): openapi-typescript and typescript.
+  # Monthly, minor and patch updates grouped; major updates come one PR each.
+  - package-ecosystem: npm
+    directory: /typescript
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # Go modules in go.mod: oapi-codegen (the tool line) and the runtime the generated client imports.
+  # Monthly, minor and patch updates grouped; major updates come one PR each. A new oapi-codegen changes
+  # api/client.gen.go: the PR fails check.yml's Go job until `go generate ./api` is committed.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      gomod-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
   # Maven dependencies and plugins in pom.xml (versions set directly or via <properties>).
   # Monthly, with minor and patch updates grouped into one PR; major updates come one PR each.
   - package-ecosystem: maven

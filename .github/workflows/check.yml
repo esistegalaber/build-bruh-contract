@@ -1,6 +1,7 @@
 # The checks, on the shared stages of esistegalaber/build-bruh-workflows (pinned to a release by its commit SHA;
 # Dependabot bumps the pin). Runs on pushes to main and PRs, and is called by release.yml before the contracts are
-# published. Local job only this repo needs: contract (lint and breaking-change check of the two contracts).
+# published. Local jobs only this repo needs: contract (lint and breaking-change check of the two contracts), typescript
+# and go (the TypeScript package and the committed Go client; the Java client is built by the build job).
 name: Check
 
 on:
@@ -54,6 +55,55 @@ jobs:
         run: ./lint.sh
       - name: Check for breaking changes since the last release
         run: ./breaking.sh
+
+  # The TypeScript package: generates the types of both contracts, packs them and type-checks the tarball in a fixture
+  # project (typescript/fixture/test.sh): the declared subpaths compile, an undeclared one doesn't.
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - name: Install
+        run: npm ci --ignore-scripts
+      - name: Generate the types
+        run: npm run generate
+      - name: Pack and type-check the package
+        run: fixture/test.sh "$(npm pack --silent)"
+
+  # The Go client: fails when the committed client (api/client.gen.go) isn't what the contract generates; needs no
+  # network beyond the module download. Then vet and the test of the client against an httptest server.
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Go version comes from go.mod, which Dependabot keeps up to date
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Generated client matches the contract
+        run: go generate ./api && git diff --exit-code -- api
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
 
   # Semgrep on the whole repository and gitleaks on the commits of the run. A suppression goes only into the tool's
   # ignore file (.semgrepignore, .gitleaksignore, .trivyignore), each entry with a comment that says why.
