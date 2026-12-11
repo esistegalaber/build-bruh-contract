@@ -1,2 +1,5 @@
 node_modules/
 *.tgz
+# Generated at publish (npm run generate)
+api.d.ts
+user.d.ts
