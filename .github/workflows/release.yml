@@ -1,10 +1,13 @@
-# Publishes the contracts to GitHub Packages (Maven) on a release tag vX.Y.Z: check.yml runs first, then the release job
-# publishes, but only when the tag equals info.version of build-bruh-api.yaml. Only this workflow holds packages: write.
+# Publishes the contracts and the clients to GitHub Packages on a release tag vX.Y.Z or a pre-release tag vX.Y.Z-rc.N:
+# check.yml runs first, then the release job publishes, but only when X.Y.Z equals info.version of build-bruh-api.yaml.
+# Only this workflow holds packages: write.
 name: Release
 
 on:
   push:
-    # A tag vX.Y.Z on a commit whose info.version is X.Y.Z publishes com.egalaber.buildbruh:build-bruh-contract:X.Y.Z
+    # A tag vX.Y.Z (or vX.Y.Z-rc.N) on a commit whose info.version is X.Y.Z publishes, as X.Y.Z (X.Y.Z-rc.N):
+    # com.egalaber.buildbruh:build-bruh-contract and build-bruh-client (Maven) and @esistegalaber/build-bruh-contract (npm).
+    # The Go client needs only the tag.
     tags: [ "v*" ]
 
 permissions: {}
@@ -21,10 +24,11 @@ jobs:
       contents: read
     uses: ./.github/workflows/check.yml
 
-  # Only after every check job passed, the security scan included. The tag (without the v) must equal info.version of
-  # build-bruh-api.yaml, else nothing is published (an rc tag fails here too, until the clients are published).
+  # Only after every check job passed, the security scan included. The tag (without the v) must be info.version of
+  # build-bruh-api.yaml or its -rc.N pre-release, else nothing is published (release-check.sh).
   # GitHub Packages rejects a version that already exists, so a forgotten version bump fails instead of overwriting.
-  # ./mvnw -B deploy builds from the tagged commit again and reruns the specs.
+  # ./mvnw -B deploy builds from the tagged commit again, reruns the specs and deploys both modules. The npm package is
+  # generated from the same tagged commit; a pre-release gets the dist-tag rc, so latest doesn't move.
   release:
     needs: [ check ]
     runs-on: ubuntu-latest
@@ -44,7 +48,7 @@ jobs:
           # (zizmor's cache-poisoning)
           # Writes a settings.xml with server github: username ${env.GITHUB_ACTOR}, password ${env.GITHUB_TOKEN}
           server-id: github
-      - name: Check that the tag equals info.version
+      - name: Check the tag against info.version
         id: version
         env:
           TAG: ${{ github.ref_name }}
@@ -56,3 +60,26 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
         run: ./mvnw -B deploy "-Drevision=$VERSION"
+      - name: Use Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          # This job publishes: no npm cache a pull request could fill (zizmor's cache-poisoning)
+          package-manager-cache: false
+          # Writes an .npmrc that reads the token from NODE_AUTH_TOKEN; no npm cache, for the reason above
+          registry-url: https://npm.pkg.github.com
+          scope: '@esistegalaber'
+      - name: Publish the TypeScript types to GitHub Packages
+        working-directory: typescript
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm ci --ignore-scripts
+          npm version "$VERSION" --no-git-tag-version
+          npm run generate
+          if [[ "$VERSION" == *-rc.* ]]; then
+            npm publish --tag rc
+          else
+            npm publish
+          fi

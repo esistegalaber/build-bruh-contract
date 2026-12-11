@@ -4,10 +4,16 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.egalaber.buildbruh</groupId>
-    <artifactId>build-bruh-contract</artifactId>
+    <artifactId>build-bruh-contract-parent</artifactId>
     <version>${revision}</version>
-    <name>build-bruh-contract</name>
-    <description>The Build Bruh API contracts</description>
+    <packaging>pom</packaging>
+    <name>build-bruh-contract-parent</name>
+    <description>The Build Bruh API contracts and the Java client generated from them</description>
+
+    <modules>
+        <module>spec</module>
+        <module>java-client</module>
+    </modules>
 
     <!-- Releases go to GitHub Packages on a version tag (see README, "Release"); server id github matches setup-java's server-id -->
     <distributionManagement>
@@ -28,6 +34,7 @@
         <spock.version>2.5-groovy-5.0</spock.version>
         <gmavenplus.version>5.1.0</gmavenplus.version>
         <flatten.version>1.7.3</flatten.version>
+        <openapi-generator.version>7.28.0</openapi-generator.version>
     </properties>
 
     <dependencyManagement>
@@ -53,11 +60,6 @@
         <dependency>
             <groupId>org.apache.groovy</groupId>
             <artifactId>groovy</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.groovy</groupId>
-            <artifactId>groovy-yaml</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

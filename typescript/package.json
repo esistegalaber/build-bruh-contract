@@ -1,0 +1,39 @@
+{
+  "name": "@esistegalaber/build-bruh-contract",
+  "version": "0.0.0",
+  "description": "TypeScript types of the Build Bruh API contracts",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/esistegalaber/build-bruh-contract.git",
+    "directory": "typescript"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "files": [
+    "api.d.ts",
+    "user.d.ts"
+  ],
+  "exports": {
+    "./api": {
+      "types": "./api.d.ts"
+    },
+    "./user": {
+      "types": "./user.d.ts"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../spec/src/main/resources/openapi/build-bruh-api.yaml -o api.d.ts && openapi-typescript ../spec/src/main/resources/auth-openapi/build-bruh-user.yaml -o user.d.ts",
+    "test": "fixture/test.sh"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  }
+}

@@ -4,3 +4,8 @@ rules:
   # still valid. Revisit when actionlint supports it.
   self-repository:
     disable: true
+  # Trusted publishing (OIDC) exists for npmjs.com, not for GitHub Packages, where release.yml publishes the
+  # TypeScript types; there the job's GITHUB_TOKEN is the only way. Revisit if the package moves to npmjs.com.
+  use-trusted-publishing:
+    ignore:
+      - release.yml

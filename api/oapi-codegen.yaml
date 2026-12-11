@@ -1,0 +1,8 @@
+# Generates the client for build-bruh-api's contract (spec/src/main/resources/openapi/build-bruh-api.yaml): models, the
+# client and its typed responses (ClientWithResponses). No server code.
+# Run it with: go generate ./api
+package: api
+output: client.gen.go
+generate:
+  models: true
+  client: true
