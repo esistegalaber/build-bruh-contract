@@ -37,7 +37,8 @@ jobs:
       # After a successful build, so Trivy reads the parents, BOMs and dependencies from ~/.m2, which the build filled
       - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@3469bf17d8a675e49d3615af557d6b492c81eba1 # v0.2.0
         with:
-          skip-dirs: target
+          # Each module's target/: the Java generator writes its own pom.xml there, which the build never uses
+          skip-dirs: target,spec/target,java-client/target
 
   # Lint errors and breaking changes since the last release fail the job. Node (npx) and Go are preinstalled on
   # ubuntu-latest. The whole history with tags: breaking.sh compares with the latest release tag.

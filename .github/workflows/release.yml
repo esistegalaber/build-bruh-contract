@@ -64,6 +64,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
+          # This job publishes: no npm cache a pull request could fill (zizmor's cache-poisoning)
+          package-manager-cache: false
           # Writes an .npmrc that reads the token from NODE_AUTH_TOKEN; no npm cache, for the reason above
           registry-url: https://npm.pkg.github.com
           scope: '@esistegalaber'
