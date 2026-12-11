@@ -1,0 +1,8 @@
+{
+  "name": "build-bruh-contract-fixture",
+  "private": true,
+  "version": "0.0.0",
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}
