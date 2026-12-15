@@ -1,6 +1,7 @@
 # Publishes the contracts and the clients to GitHub Packages on a release tag vX.Y.Z or a pre-release tag vX.Y.Z-rc.N:
 # check.yml runs first, then the release job publishes, but only when X.Y.Z equals info.version of build-bruh-api.yaml.
 # Only this workflow holds packages: write.
+# After publishing, the run registers its build in Build Bruh (secret BRUH_TOKEN); that job only warns, it never fails the release.
 name: Release
 
 on:
@@ -35,6 +36,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,3 +86,15 @@ jobs:
           else
             npm publish
           fi
+
+  # Only after the release job published (a tag release-check.sh refuses fails it, so nothing registers). The artifact is
+  # the spec jar's coordinates; the Java client, the npm package and the Go tag share its version. Never fails the run:
+  # without BRUH_TOKEN or with Build Bruh down it only warns.
+  register:
+    needs: [ release ]
+    permissions: {}
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/register-build.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+    with:
+      artifact: com.egalaber.buildbruh:build-bruh-contract:${{ needs.release.outputs.version }}
+    secrets:
+      BRUH_TOKEN: ${{ secrets.BRUH_TOKEN }}
