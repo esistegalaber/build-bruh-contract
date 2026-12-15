@@ -81,6 +81,7 @@ A new major also changes the Go module path: from `v2` on it must be `github.com
 1. Set `info.version` in `build-bruh-api.yaml` to `X.Y.Z` and the default of `${revision}` in `pom.xml` to the same, in a PR, and merge it. The spec of the same name fails if the two differ.
 2. Tag the merge commit `vX.Y.Z` and push the tag (a GitHub release `vX.Y.Z` does both).
 3. `release.yml` runs `check.yml` first. Its `release` job then runs `./release-check.sh`, which fails unless the tag is `vX.Y.Z` or `vX.Y.Z-rc.N` for `info.version` `X.Y.Z`, then `./mvnw -B deploy -Drevision=<version>` (the spec jar and the Java client, to `https://maven.pkg.github.com/esistegalaber/build-bruh-contract`) and `npm publish` from `typescript/` (`https://npm.pkg.github.com`). The Go client needs only the tag. Any other tag fails and publishes nothing. GitHub Packages rejects a version that exists, so a forgotten bump fails instead of overwriting. Only `release.yml` has `packages: write`.
+4. The `register` job then registers the build in Build Bruh with the Register build stage: `artifact` is the spec jar's coordinates `com.egalaber.buildbruh:build-bruh-contract:<version>`, rc tags too (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-contract`). It only warns when Build Bruh fails: the release stays green.
 
 Check a tag locally: `./release-check.sh v1.2.3` prints the version to publish or fails. Nothing else publishes: no snapshots from `main` or PRs.
 
