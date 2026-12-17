@@ -9,6 +9,12 @@
     <packaging>pom</packaging>
     <name>build-bruh-contract-parent</name>
     <description>The Build Bruh API contracts and the Java client generated from them</description>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+        </license>
+    </licenses>
 
     <modules>
         <module>spec</module>
