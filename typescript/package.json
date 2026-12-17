@@ -2,7 +2,7 @@
   "name": "@esistegalaber/build-bruh-contract",
   "version": "0.0.0",
   "description": "TypeScript types of the Build Bruh API contracts",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/esistegalaber/build-bruh-contract.git",

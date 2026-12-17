@@ -114,4 +114,4 @@ The `build`, `security` and `workflow-lint` jobs are the shared stages of [build
 
 ## Licence
 
-AGPL-3.0-only, see `LICENSE`.
+Apache-2.0, see `LICENSE`.
