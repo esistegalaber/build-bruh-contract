@@ -108,6 +108,7 @@ Reading a GitHub Packages package needs authentication, also in the same organis
 - **Maven** (spec jar and Java client): the token in `~/.m2/settings.xml` under the server id `github`, and the repository `https://maven.pkg.github.com/esistegalaber/build-bruh-contract` in the consumer's `pom.xml`. The Java client needs spring-web, Jackson 3 and `jakarta.annotation-api`; it brings them with the versions of Spring Boot 4.2.0, which the consumer's own Boot overrides.
 - **npm:** in the consumer's `.npmrc`: `@esistegalaber:registry=https://npm.pkg.github.com` and `//npm.pkg.github.com/:_authToken=<token>`. Then `import type { paths } from '@esistegalaber/build-bruh-contract/api'` (or `/user`). The package holds declarations only, no JavaScript.
 - **Go:** `go get github.com/esistegalaber/build-bruh-contract@vX.Y.Z`, then `import "github.com/esistegalaber/build-bruh-contract/api"` (`api.NewClientWithResponses`).
+
 ## CI
 
 `check.yml` runs on pushes to `main` and PRs (and is called by `release.yml`):

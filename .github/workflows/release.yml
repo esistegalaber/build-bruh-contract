@@ -109,13 +109,9 @@ jobs:
         run: |
           cp spec/src/main/resources/openapi/build-bruh-api.yaml .
           sha256sum build-bruh-api.yaml > SHA256SUMS
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            flags=(--verify-tag --title "$TAG" --generate-notes)
-            if [[ "$TAG" == *-rc.* ]]; then
-              flags+=(--prerelease)
-            fi
-            gh release create "$TAG" "${flags[@]}"
-          fi
+          flags=(--verify-tag --title "$TAG" --generate-notes)
+          [[ "$TAG" == *-rc.* ]] && flags+=(--prerelease)
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" "${flags[@]}"
           gh release upload "$TAG" build-bruh-api.yaml SHA256SUMS
 
   # Only after the release job published (a tag release-check.sh refuses fails it, so nothing registers). The artifact is
