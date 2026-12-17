@@ -1,6 +1,7 @@
 # Publishes the contracts and the clients to GitHub Packages on a release tag vX.Y.Z or a pre-release tag vX.Y.Z-rc.N:
 # check.yml runs first, then the release job publishes, but only when X.Y.Z equals info.version of build-bruh-api.yaml.
-# Only this workflow holds packages: write.
+# Then the assets job attaches build-bruh-api.yaml and SHA256SUMS to the tag's GitHub release (created when the tag has none).
+# Only this workflow holds packages: write, and only its assets job holds contents: write.
 # After publishing, the run registers its build in Build Bruh (secret BRUH_TOKEN); that job only warns, it never fails the release.
 name: Release
 
@@ -87,13 +88,43 @@ jobs:
             npm publish
           fi
 
+  # Only after the release job published (so the tag passed release-check.sh): attaches build-bruh-api.yaml, the file of the
+  # tagged commit, and SHA256SUMS (made from it) to the tag's GitHub release, which a tag pushed without one gets here
+  # (--verify-tag: the tag must exist; --prerelease for -rc.N). No --clobber: a published file is never replaced, so a rerun
+  # after the upload fails instead of overwriting. The only job with contents: write, and it publishes no package.
+  assets:
+    needs: [ release ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Attach the contract file and its checksum to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp spec/src/main/resources/openapi/build-bruh-api.yaml .
+          sha256sum build-bruh-api.yaml > SHA256SUMS
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            flags=(--verify-tag --title "$TAG" --generate-notes)
+            if [[ "$TAG" == *-rc.* ]]; then
+              flags+=(--prerelease)
+            fi
+            gh release create "$TAG" "${flags[@]}"
+          fi
+          gh release upload "$TAG" build-bruh-api.yaml SHA256SUMS
+
   # Only after the release job published (a tag release-check.sh refuses fails it, so nothing registers). The artifact is
   # the spec jar's coordinates; the Java client, the npm package and the Go tag share its version. Never fails the run:
   # without BRUH_TOKEN or with Build Bruh down it only warns.
   register:
     needs: [ release ]
     permissions: {}
-    uses: esistegalaber/build-bruh-workflows/.github/workflows/register-build.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/register-build.yml@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
     with:
       artifact: com.egalaber.buildbruh:build-bruh-contract:${{ needs.release.outputs.version }}
     secrets:
