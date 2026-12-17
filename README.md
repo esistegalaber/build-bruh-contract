@@ -114,4 +114,4 @@ The `build`, `security` and `workflow-lint` jobs are the shared stages of [build
 
 ## Licence
 
-Apache-2.0, see `LICENSE`.
+MIT, see `LICENSE`, from the release after `v1.0.0` on. Up to `v1.0.0` the releases are under Apache-2.0.

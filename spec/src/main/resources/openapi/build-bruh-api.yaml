@@ -13,8 +13,8 @@ info:
 
     Errors are returned as `IExceptionInfo`, with HTTP status 404 (`not-found`), 400 (`invalid-request`) or 401 (`unauthorized`).
   license:
-    name: Apache 2.0
-    url: https://www.apache.org/licenses/LICENSE-2.0
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
   - url: /
     description: This Build Bruh instance
