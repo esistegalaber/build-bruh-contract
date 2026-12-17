@@ -32,7 +32,7 @@
 
     <properties>
         <!-- Overridden by -Drevision=X.Y.Z on a release tag; main holds the version of the contract's info.version -->
-        <revision>1.0.0</revision>
+        <revision>1.0.1</revision>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

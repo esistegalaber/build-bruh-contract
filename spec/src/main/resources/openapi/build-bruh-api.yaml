@@ -3,7 +3,7 @@
 openapi: 3.0.3
 info:
   title: Build Bruh API
-  version: 1.0.0
+  version: 1.0.1
   description: |-
     Keeps track of what your CI has built and where it has been deployed.
 

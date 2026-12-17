@@ -15,6 +15,7 @@ Every release `vX.Y.Z` publishes the contracts and three clients, all as version
 | `com.egalaber.buildbruh:build-bruh-client:X.Y.Z` | GitHub Packages (Maven) | the Java client (openapi-generator `java`, `restclient`), packages `com.egalaber.buildbruh.client`, `.client.model`, `.client.invoker` |
 | `@esistegalaber/build-bruh-contract@X.Y.Z` | GitHub Packages (npm) | the TypeScript types of both contracts (openapi-typescript), subpaths `/api` and `/user` |
 | `github.com/esistegalaber/build-bruh-contract@vX.Y.Z` | the Go module proxy (the git tag) | the Go client (oapi-codegen): package `api`, models and client |
+| `build-bruh-api.yaml`, `SHA256SUMS` | the GitHub release `vX.Y.Z` (from `v1.0.1`), no login needed | the REST contract file and its checksum |
 
 The files were moved here unchanged from build-bruh-api (commit `c645181c65d3c049cbf45ad9d7d6a86006cd9b45`, branch `main`).
 
@@ -81,9 +82,20 @@ A new major also changes the Go module path: from `v2` on it must be `github.com
 1. Set `info.version` in `build-bruh-api.yaml` to `X.Y.Z` and the default of `${revision}` in `pom.xml` to the same, in a PR, and merge it. The spec of the same name fails if the two differ.
 2. Tag the merge commit `vX.Y.Z` and push the tag (a GitHub release `vX.Y.Z` does both).
 3. `release.yml` runs `check.yml` first. Its `release` job then runs `./release-check.sh`, which fails unless the tag is `vX.Y.Z` or `vX.Y.Z-rc.N` for `info.version` `X.Y.Z`, then `./mvnw -B deploy -Drevision=<version>` (the spec jar and the Java client, to `https://maven.pkg.github.com/esistegalaber/build-bruh-contract`) and `npm publish` from `typescript/` (`https://npm.pkg.github.com`). The Go client needs only the tag. Any other tag fails and publishes nothing. GitHub Packages rejects a version that exists, so a forgotten bump fails instead of overwriting. Only `release.yml` has `packages: write`.
-4. The `register` job then registers the build in Build Bruh with the Register build stage: `artifact` is the spec jar's coordinates `com.egalaber.buildbruh:build-bruh-contract:<version>`, rc tags too (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-contract`). It only warns when Build Bruh fails: the release stays green.
+4. The `assets` job then attaches `build-bruh-api.yaml` (the file of the tagged commit) and `SHA256SUMS` to the tag's GitHub release, creating the release (a pre-release for `-rc.N`) when the tag was pushed without one. It is the only job with `contents: write`. It never replaces a file (no `--clobber`): published files are immutable.
+5. The `register` job then registers the build in Build Bruh with the Register build stage: `artifact` is the spec jar's coordinates `com.egalaber.buildbruh:build-bruh-contract:<version>`, rc tags too (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-contract`). It only warns when Build Bruh fails: the release stays green.
 
 Check a tag locally: `./release-check.sh v1.2.3` prints the version to publish or fails. Nothing else publishes: no snapshots from `main` or PRs.
+
+Download the contract file of a release without a login, and check it:
+
+```sh
+curl -fsSLO https://github.com/esistegalaber/build-bruh-contract/releases/download/vX.Y.Z/build-bruh-api.yaml
+curl -fsSLO https://github.com/esistegalaber/build-bruh-contract/releases/download/vX.Y.Z/SHA256SUMS
+sha256sum -c SHA256SUMS   # shasum -a 256 -c SHA256SUMS on macOS
+```
+
+`build-bruh-user.yaml` is not attached: it is no public API and stays in the packages. `v1.0.0` has no files; the first release with them is `v1.0.1`.
 
 ### Pre-releases
 
@@ -95,7 +107,7 @@ Reading a GitHub Packages package needs authentication, also in the same organis
 
 - **Maven** (spec jar and Java client): the token in `~/.m2/settings.xml` under the server id `github`, and the repository `https://maven.pkg.github.com/esistegalaber/build-bruh-contract` in the consumer's `pom.xml`. The Java client needs spring-web, Jackson 3 and `jakarta.annotation-api`; it brings them with the versions of Spring Boot 4.2.0, which the consumer's own Boot overrides.
 - **npm:** in the consumer's `.npmrc`: `@esistegalaber:registry=https://npm.pkg.github.com` and `//npm.pkg.github.com/:_authToken=<token>`. Then `import type { paths } from '@esistegalaber/build-bruh-contract/api'` (or `/user`). The package holds declarations only, no JavaScript.
-- **Go:** `go get github.com/esistegalaber/build-bruh-contract@vX.Y.Z`, then `import "github.com/esistegalaber/build-bruh-contract/api"` (`api.NewClientWithResponses`). The module is private while the repository is: set `GOPRIVATE=github.com/esistegalaber/*` and give git a token.
+- **Go:** `go get github.com/esistegalaber/build-bruh-contract@vX.Y.Z`, then `import "github.com/esistegalaber/build-bruh-contract/api"` (`api.NewClientWithResponses`).
 
 ## CI
 
@@ -110,7 +122,7 @@ Reading a GitHub Packages package needs authentication, also in the same organis
 | `security` | Semgrep and gitleaks (shared stage) |
 | `workflow-lint` | actionlint and zizmor (shared stage; settings in `.github/zizmor.yml`) |
 
-The `build`, `security` and `workflow-lint` jobs are the shared stages of [build-bruh-workflows](https://github.com/esistegalaber/build-bruh-workflows), pinned to a release by its commit SHA; Dependabot bumps the pins, and the npm, Go and Maven dependencies. That repo is private, so `.github/dependabot.yml` reads it through a `git` registry with the Dependabot secret `BUILD_BRUH_WORKFLOWS_TOKEN` (a fine-grained token with Contents read-only on build-bruh-workflows; replace it when it expires, see that repo's README). There is no coverage gate: the repo has no main code.
+The `build`, `security` and `workflow-lint` jobs are the shared stages of [build-bruh-workflows](https://github.com/esistegalaber/build-bruh-workflows), pinned to a release by its commit SHA; Dependabot bumps the pins, and the npm, Go and Maven dependencies. There is no coverage gate: the repo has no main code.
 
 ## Licence
 

@@ -33,9 +33,9 @@ jobs:
         with:
           persist-credentials: false
       # ./mvnw -B verify
-      - uses: esistegalaber/build-bruh-workflows/.github/actions/maven-build@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/maven-build@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
       # After a successful build, so Trivy reads the parents, BOMs and dependencies from ~/.m2, which the build filled
-      - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+      - uses: esistegalaber/build-bruh-workflows/.github/actions/dependency-scan@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
         with:
           # Each module's target/: the Java generator writes its own pom.xml there, which the build never uses
           skip-dirs: target,spec/target,java-client/target
@@ -111,7 +111,7 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: esistegalaber/build-bruh-workflows/.github/workflows/security.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/security.yml@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
     with:
       semgrep-config: p/default
       semgrep-paths: .
@@ -119,4 +119,4 @@ jobs:
   workflow-lint:
     permissions:
       contents: read
-    uses: esistegalaber/build-bruh-workflows/.github/workflows/workflow-lint.yml@191da36d308a8ac0b11f68a74bee2901a00f2c36 # v0.3.0
+    uses: esistegalaber/build-bruh-workflows/.github/workflows/workflow-lint.yml@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
