@@ -85,6 +85,8 @@ A new major also changes the Go module path: from `v2` on it must be `github.com
 4. The `assets` job then attaches `build-bruh-api.yaml` (the file of the tagged commit) and `SHA256SUMS` to the tag's GitHub release, creating the release (a pre-release for `-rc.N`) when the tag was pushed without one. It is the only job with `contents: write`. It never replaces a file (no `--clobber`): published files are immutable.
 5. The `register` job then registers the build in Build Bruh with the Register build stage: `artifact` is the spec jar's coordinates `com.egalaber.buildbruh:build-bruh-contract:<version>`, rc tags too (Actions secret `BRUH_TOKEN`, a Team token `build-bruh-contract`). It only warns when Build Bruh fails: the release stays green.
 
+A push to `main` runs `release.yml` too, but publishes nothing (`release` and `assets` are skipped): after the checks passed, `register` registers the build with `version` `sha-<7>` and the Go module at the commit, `github.com/esistegalaber/build-bruh-contract@<full sha>`, as `artifact`. Tags and `main` share one workflow, so their build numbers can't collide. Check runs and PRs register nothing.
+
 Check a tag locally: `./release-check.sh v1.2.3` prints the version to publish or fails. Nothing else publishes: no snapshots from `main` or PRs.
 
 Download the contract file of a release without a login, and check it:
@@ -111,7 +113,7 @@ Reading a GitHub Packages package needs authentication, also in the same organis
 
 ## CI
 
-`check.yml` runs on pushes to `main` and PRs (and is called by `release.yml`):
+`check.yml` runs on pushes to `main` and PRs (and is called by `release.yml`, which also runs on pushes to `main` and so runs the checks twice there; the runs queue in one group):
 
 | Job | What |
 |---|---|
