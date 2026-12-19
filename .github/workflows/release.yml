@@ -2,7 +2,8 @@
 # check.yml runs first, then the release job publishes, but only when X.Y.Z equals info.version of build-bruh-api.yaml.
 # Then the assets job attaches build-bruh-api.yaml and SHA256SUMS to the tag's GitHub release (created when the tag has none).
 # Only this workflow holds packages: write, and only its assets job holds contents: write.
-# After publishing, the run registers its build in Build Bruh (secret BRUH_TOKEN); that job only warns, it never fails the release.
+# A push to main only runs the checks and registers the build; release and assets are tag-only.
+# The run registers its build in Build Bruh (secret BRUH_TOKEN); that job only warns, it never fails the run.
 name: Release
 
 on:
@@ -11,6 +12,8 @@ on:
     # com.egalaber.buildbruh:build-bruh-contract and build-bruh-client (Maven) and @esistegalaber/build-bruh-contract (npm).
     # The Go client needs only the tag.
     tags: [ "v*" ]
+    # One workflow for tags and main: one run_number counter, so build numbers can't collide.
+    branches: [ "main" ]
 
 permissions: {}
 
@@ -33,6 +36,7 @@ jobs:
   # generated from the same tagged commit; a pre-release gets the dist-tag rc, so latest doesn't move.
   release:
     needs: [ check ]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,6 +98,7 @@ jobs:
   # after the upload fails instead of overwriting. The only job with contents: write, and it publishes no package.
   assets:
     needs: [ release ]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,14 +119,21 @@ jobs:
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" "${flags[@]}"
           gh release upload "$TAG" build-bruh-api.yaml SHA256SUMS
 
-  # Only after the release job published (a tag release-check.sh refuses fails it, so nothing registers). The artifact is
-  # the spec jar's coordinates; the Java client, the npm package and the Go tag share its version. Never fails the run:
-  # without BRUH_TOKEN or with Build Bruh down it only warns.
+  # On a tag after release published (a tag release-check.sh refuses fails it, so nothing registers); on main after the checks
+  # passed with release skipped (always() lets it run past the skipped job). The artifact is the spec jar's coordinates on a
+  # tag, the Go module at the commit on main (release's version output is empty there). Never fails the run: without
+  # BRUH_TOKEN or with Build Bruh down it only warns.
   register:
-    needs: [ release ]
+    needs: [ check, release ]
+    if: >-
+      always() && needs.check.result == 'success' &&
+      (needs.release.result == 'success' || (needs.release.result == 'skipped' && github.ref == 'refs/heads/main'))
     permissions: {}
     uses: esistegalaber/build-bruh-workflows/.github/workflows/register-build.yml@1f41a5a230eafc0d59b112c653bac4064574c167 # v0.5.0
     with:
-      artifact: com.egalaber.buildbruh:build-bruh-contract:${{ needs.release.outputs.version }}
+      artifact: >-
+        ${{ startsWith(github.ref, 'refs/tags/v')
+        && format('com.egalaber.buildbruh:build-bruh-contract:{0}', needs.release.outputs.version)
+        || format('github.com/esistegalaber/build-bruh-contract@{0}', github.sha) }}
     secrets:
       BRUH_TOKEN: ${{ secrets.BRUH_TOKEN }}
